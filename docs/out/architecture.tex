@@ -1,0 +1,70 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\lstset{basicstyle=\ttfamily\small,frame=single,breaklines=true}
+
+\title{Cupra Autonomy Studio}
+\subtitle{System Architecture}
+\author{Cupra Autonomy}
+\date{2026-08-11}
+
+\begin{document}
+\maketitlen
+\section{Overview}
+Cupra Autonomy Studio is an open-source autonomy development environment:
+sensor visualization, VW-group CAN decode, a pluggable autonomy layer, and a
+prototype driving-experience HUD — runnable on commodity hardware (ThinkPad T480).
+This document describes the v0.0.2 architecture: a data-oriented, sim-first,
+plugin-based studio where every car architecture is a module.
+
+\section{Module Layout}
+The studio is organized as a set of single-responsibility modules. Table~\\ref{tab:modules} summarizes them.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|||||}
+\hline
+Module & Kind & Responsibility \\
+\hline
+studio & app & IMGUI desktop app: sensor dashboard, viewport, HUD \\
+\hline
+core/ai & lib & World model + detected-object value types \\
+\hline
+core/perception & lib & Euclidean clustering → object classification \\
+\hline
+core/planning & lib & Pure-pursuit controller + corridor hazard brake \\
+\hline
+can/vw\textbackslash{}_group & lib & VW-group MQB/MEB CAN signal decode \\
+\hline
+plugins/* & lib & Per-architecture CAN/sensor plugins \\
+\hline
+ui/hud & lib & Driving-experience HUD (gauge-style) \\
+\hline
+gen/* & tool & LaTeX + Manim doc generators \\
+\hline
+\end{tabular}
+\caption{Cupra Autonomy Studio modules (v0.0.2)}
+\end{table}
+
+\section{Data Flow}
+Sensor backends (simulated or real) publish timestamped samples onto the bus.
+The perception pipeline consumes LiDAR point clouds and emits a world model of
+detected objects. The planner consumes the world model and a route, and emits
+drive intents (steer / throttle / brake). The HUD renders the world model into
+the driving experience. All layers are pure functions of state — no hidden
+mutation — so the whole pipeline is replayable and testable.
+\section{Build \textbackslash{}& Footprint}
+Nim compiles to C; the release binary is \\textasciitilde350\\,KB plus a
+\\textasciitilde1.2\\,MB \\texttt{{cimgui.so}}. The studio targets a ThinkPad
+T480 (8\\,GB RAM, dual-core, no discrete GPU) and renders at 60\\,fps with
+immediate-mode OpenGL~2.1.
+
+\end{document}
